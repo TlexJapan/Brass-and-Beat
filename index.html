@@ -36,7 +36,7 @@ const THREE=window.THREE;
 
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eabb2);scene.fog=new THREE.Fog(0x9eabb2,18,42);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100);camera.position.set(0,1.65,6);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe5f1ff,0x574333,2));
 const sun=new THREE.DirectionalLight(0xffe4bd,2.4);sun.position.set(-5,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const mats={floor:new THREE.MeshStandardMaterial({color:0x806b55,roughness:.72}),wall:new THREE.MeshStandardMaterial({color:0xe6dfd1,roughness:.9}),wood:new THREE.MeshStandardMaterial({color:0x573a27,roughness:.55}),dark:new THREE.MeshStandardMaterial({color:0x20282c,roughness:.5}),gold:new THREE.MeshStandardMaterial({color:0xc99b45,metalness:.8,roughness:.24}),silver:new THREE.MeshStandardMaterial({color:0xb8c2c8,metalness:.85,roughness:.2}),black:new THREE.MeshStandardMaterial({color:0x15191c,roughness:.35}),glass:new THREE.MeshStandardMaterial({color:0x9fc5d1,metalness:.15,roughness:.12,transparent:true,opacity:.35})};
@@ -95,6 +95,6 @@ update();toast('BRASS & BEAT へようこそ！店内を歩いてみよう');
 function loadThree(url,onFail){
  const s=document.createElement('script');s.src=url;s.onload=startApp;s.onerror=onFail;document.head.appendChild(s);
 }
-loadThree('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.1/three.min.js',()=>loadThree('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js',()=>{
+loadThree('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.1/three.min.js',()=>loadThree('https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js',()=>{
  const p=document.createElement('div');p.style.cssText='position:fixed;inset:40% 18px auto;z-index:30;padding:20px;background:#18242c;color:white;border:1px solid #d7ad65;border-radius:14px;text-align:center';p.textContent='3Dライブラリを読み込めません。通信を確認して再読み込みしてください。';document.body.appendChild(p);
 }));\n</script></body></html>
