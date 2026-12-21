@@ -31,7 +31,11 @@ button{border:1px solid #ffffff30;background:#172631ed;color:white;border-radius
 <div id="mobile"><div class="pad"><button class="up" data-key="w">▲</button><button class="left" data-key="a">◀</button><button class="down" data-key="s">▼</button><button class="right" data-key="d">▶</button></div></div>
 <div id="help">WASD：移動 ／ マウス：見回す ／ E：商品を見る ／ 店舗レイアウト：棚を追加</div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+(async()=>{
+try{
+
+const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')
+  .catch(() => import('https://unpkg.com/three@0.160.0/build/three.module.js'));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eabb2);scene.fog=new THREE.Fog(0x9eabb2,18,42);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100);camera.position.set(0,1.65,6);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
@@ -82,4 +86,13 @@ let last=performance.now();function animate(now){requestAnimationFrame(animate);
 requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 setInterval(()=>{if(Math.random()<.4){visitors++;if(Math.random()<.35){const gain=1200+Math.floor(Math.random()*4800);sales+=gain;money+=gain;toast('お客さんが商品を購入！ +¥'+gain.toLocaleString())}update()}},12000);
 update();toast('BRASS & BEAT へようこそ！店内を歩いてみよう');
+
+}catch(err){
+ console.error('BRASS & BEAT 3D error:',err);
+ const panel=document.createElement('div');
+ panel.style.cssText='position:fixed;inset:270px 18px 170px;z-index:20;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#18242c;color:#fff;border:1px solid #d7ad65;border-radius:16px;font:14px/1.8 system-ui;white-space:pre-wrap';
+ panel.textContent='3D店内を読み込めませんでした。\\n\\nページを再読み込みしてください。改善しない場合は、Chromeで開いてください。\\n\\n原因：'+(err?.message||String(err));
+ document.body.appendChild(panel);
+}
+})();
 </script></body></html>
