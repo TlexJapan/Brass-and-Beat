@@ -95,6 +95,6 @@ update();toast('BRASS & BEAT へようこそ！店内を歩いてみよう');
 function loadThree(url,onFail){
  const s=document.createElement('script');s.src=url;s.onload=startApp;s.onerror=onFail;document.head.appendChild(s);
 }
-loadThree('https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js',()=>loadThree('https://unpkg.com/three@0.159.0/build/three.min.js',()=>{
+loadThree('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.1/three.min.js',()=>loadThree('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js',()=>{
  const p=document.createElement('div');p.style.cssText='position:fixed;inset:40% 18px auto;z-index:30;padding:20px;background:#18242c;color:white;border:1px solid #d7ad65;border-radius:14px;text-align:center';p.textContent='3Dライブラリを読み込めません。通信を確認して再読み込みしてください。';document.body.appendChild(p);
 }));\n</script></body></html>
