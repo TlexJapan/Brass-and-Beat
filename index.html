@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BRASS & BEAT | 吹奏楽専門店</title>
+<style>
+:root{--gold:#d7ad65;--ink:#101820;--panel:rgba(13,22,29,.9);--muted:#aebbc4}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#101820;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}canvas{display:block}
+#top{position:fixed;z-index:3;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.brand,.stats,.panel{background:var(--panel);border:1px solid #ffffff22;backdrop-filter:blur(12px);border-radius:13px;box-shadow:0 8px 30px #0005}
+.brand{padding:10px 14px}.brand b{letter-spacing:2px;color:var(--gold);font-size:14px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1px}
+.stats{display:flex;gap:15px;padding:10px 14px;font-size:12px;align-items:center}.stats strong{display:block;color:#fff;font-size:15px}
+#help{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;background:var(--panel);border:1px solid #ffffff26;border-radius:12px;padding:10px 15px;font-size:12px;color:#dbe4e9;white-space:nowrap;text-align:center}
+#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:23px;color:#fff9;z-index:2;pointer-events:none}
+#actions{position:fixed;right:14px;bottom:76px;z-index:4;display:flex;flex-direction:column;gap:9px}
+button{border:1px solid #ffffff30;background:#172631ed;color:white;border-radius:11px;padding:11px 14px;font-weight:650;font-size:12px;box-shadow:0 5px 18px #0004}button.primary{background:#9c7136;border-color:#e2bd7c;color:#fff}button:active{transform:scale(.97)}
+#panel{position:fixed;z-index:5;right:12px;top:80px;width:min(290px,calc(100vw - 24px));padding:15px;display:none}
+#panel h3{margin:0 0 6px;color:var(--gold)}#panel p{font-size:12px;color:var(--muted);line-height:1.5}
+#toast{position:fixed;z-index:8;top:75px;left:50%;transform:translateX(-50%);background:#172631ee;border:1px solid #ffffff30;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+#mobile{position:fixed;z-index:4;left:14px;bottom:75px;display:none;gap:7px;align-items:end}
+.pad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px);gap:4px}.pad button{padding:0;font-size:17px;touch-action:none}.pad .up{grid-column:2}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}
+#look{position:fixed;z-index:1;inset:0;touch-action:none}
+@media(max-width:650px){.stats{gap:8px;padding:8px;font-size:10px}.stats strong{font-size:12px}.brand{padding:8px}.brand b{font-size:12px}#mobile{display:flex}#help{bottom:12px;font-size:10px}#actions{bottom:145px;right:10px}#panel{top:70px}}
+</style>
+</head>
+<body>
+<div id="top"><div class="brand"><b>BRASS & BEAT</b><small>WIND & PERCUSSION SPECIALTY SHOP</small></div><div class="stats"><div>所持金<strong id="money">¥1,000,000</strong></div><div>本日の売上<strong id="sales">¥0</strong></div><div>来店<strong id="visitors">0人</strong></div></div></div>
+<div id="cross">＋</div><div id="toast"></div>
+<div id="panel" class="panel"><h3 id="itemName">商品</h3><p id="itemInfo"></p><button class="primary" id="buy">仕入れる</button> <button id="close">閉じる</button></div>
+<div id="actions"><button id="build" class="primary">＋ 店舗レイアウト</button><button id="interact">商品を見る [E]</button><button id="reset">視点リセット</button></div>
+<div id="mobile"><div class="pad"><button class="up" data-key="w">▲</button><button class="left" data-key="a">◀</button><button class="down" data-key="s">▼</button><button class="right" data-key="d">▶</button></div></div>
+<div id="help">WASD：移動 ／ マウス：見回す ／ E：商品を見る ／ 店舗レイアウト：棚を追加</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eabb2);scene.fog=new THREE.Fog(0x9eabb2,18,42);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100);camera.position.set(0,1.65,6);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f1ff,0x574333,2));
+const sun=new THREE.DirectionalLight(0xffe4bd,2.4);sun.position.set(-5,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mats={floor:new THREE.MeshStandardMaterial({color:0x806b55,roughness:.72}),wall:new THREE.MeshStandardMaterial({color:0xe6dfd1,roughness:.9}),wood:new THREE.MeshStandardMaterial({color:0x573a27,roughness:.55}),dark:new THREE.MeshStandardMaterial({color:0x20282c,roughness:.5}),gold:new THREE.MeshStandardMaterial({color:0xc99b45,metalness:.8,roughness:.24}),silver:new THREE.MeshStandardMaterial({color:0xb8c2c8,metalness:.85,roughness:.2}),black:new THREE.MeshStandardMaterial({color:0x15191c,roughness:.35}),glass:new THREE.MeshStandardMaterial({color:0x9fc5d1,metalness:.15,roughness:.12,transparent:true,opacity:.35})};
+function box(w,h,d,mat,x,y,z,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m}
+function cyl(r1,r2,h,mat,x,y,z,rot=0){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,16),mat);m.position.set(x,y,z);m.rotation.z=rot;m.castShadow=true;scene.add(m);return m}
+box(14,.25,14,mats.floor,0,-.14,0);box(14,3.5,.22,mats.wall,0,1.6,-7);box(.22,3.5,14,mats.wall,-7,1.6,0);box(.22,3.5,14,mats.wall,7,1.6,0);box(14,.22,14,mats.dark,0,3.45,0,false);
+// wood skirting, windows and front counter
+box(14,.18,.25,mats.wood,0,.12,-6.82);box(.18,.18,14,mats.wood,-6.82,.12,0);box(.18,.18,14,mats.wood,6.82,.12,0);
+box(3,1.7,.12,mats.glass,-4,1.75,6.82,false);box(3,1.7,.12,mats.glass,4,1.75,6.82,false);box(14,.18,.25,mats.wood,0,.8,6.78);
+box(3.2,1,.75,mats.wood,0,.5,4.7);box(3.25,.12,.8,mats.gold,0,1.06,4.7);
+function shelf(x,z,w=2.3){box(w,1.65,.55,mats.wood,x,.83,z);for(let y of [.35,.9,1.45])box(w+.06,.07,.62,mats.gold,x,y,z);for(let xx of [x-w/2+.12,x+w/2-.12])box(.09,1.7,.65,mats.dark,xx,.85,z)}
+function sax(x,y,z,scale=1){const g=new THREE.Group();const tube=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,.95,16),mats.gold);tube.rotation.x=.2;g.add(tube);const bell=new THREE.Mesh(new THREE.CylinderGeometry(.13,.28,.32,20,1,true),mats.gold);bell.position.set(0,-.55,0);bell.rotation.x=Math.PI;g.add(bell);for(let i=0;i<5;i++){const k=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),mats.silver);k.position.set(.12, .25-i*.16,.08);g.add(k)}g.position.set(x,y,z);g.scale.setScalar(scale);scene.add(g);return g}
+function trumpet(x,y,z){const g=new THREE.Group();const t=new THREE.Mesh(new THREE.TorusGeometry(.25,.045,10,32,Math.PI*1.8),mats.gold);t.rotation.y=Math.PI/2;g.add(t);const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.7,12),mats.gold);pipe.rotation.z=Math.PI/2;pipe.position.x=.27;g.add(pipe);for(let i=0;i<3;i++){const v=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.2,10),mats.silver);v.position.set(-.05+i*.12,.13,0);g.add(v)}g.position.set(x,y,z);scene.add(g);return g}
+function drum(x,y,z){const d=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.42,24),mats.dark);d.rotation.x=Math.PI/2;d.position.set(x,y,z);d.castShadow=true;scene.add(d);const rim=new THREE.Mesh(new THREE.TorusGeometry(.35,.035,10,24),mats.silver);rim.position.set(x,y,z+.22);scene.add(rim)}
+shelf(-4,-3.9);shelf(0,-3.9);shelf(4,-3.9);shelf(-5,1.1,1.5);shelf(5,1.1,1.5);
+sax(-4,.65,-3.5,.85);sax(-3.4,.65,-3.5,.85);trumpet(-.5,1.25,-3.5);trumpet(.5,1.25,-3.5);drum(3.8,1.2,-3.5);drum(4.5,1.2,-3.5);
+box(1.2,.9,.55,mats.dark,-5,.5,1.1);box(1.25,.07,.6,mats.gold,-5,.98,1.1);sax(-5,.65,.9,.7);
+box(1.2,.9,.55,mats.dark,5,.5,1.1);box(1.25,.07,.6,mats.gold,5,.98,1.1);trumpet(5,1.15,.9);
+// warm ceiling spots
+for(const [x,z] of [[-4,-1],[0,-1],[4,-1],[-3,3],[3,3]]){const l=new THREE.PointLight(0xffd49a,28,6);l.position.set(x,3,z);scene.add(l);const fixture=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,.08,16),mats.dark);fixture.position.set(x,3.35,z);scene.add(fixture)}
+// signs
+function sign(text,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#35271d';ctx.fillRect(0,0,512,128);ctx.fillStyle='#e0b86f';ctx.font='bold 48px sans-serif';ctx.textAlign='center';ctx.fillText(text,256,82);const tex=new THREE.CanvasTexture(c);const m=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.58),new THREE.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);scene.add(m)}
+sign('管楽器',-4,2.05,-6.86);sign('打楽器',4,2.05,-6.86);sign('BRASS & BEAT',0,2.65,6.65);
+// product targets
+const products=[{name:'アルトサックス',price:180000,desc:'定番の管楽器。試奏・販売できます。',pos:new THREE.Vector3(-4,.9,-3.5)},{name:'トランペット',price:95000,desc:'吹奏楽の花形、真鍮製トランペット。',pos:new THREE.Vector3(0,1.25,-3.5)},{name:'スネアドラム',price:68000,desc:'練習にも本番にも使えるスネア。',pos:new THREE.Vector3(4,1.2,-3.5)},{name:'クラリネット',price:120000,desc:'木管セクションの定番モデル。',pos:new THREE.Vector3(-5,.9,1.1)}];
+const keys={};let yaw=0,pitch=0,locked=false,buildMode=false,money=1000000,sales=0,visitors=0,selected=null;const ray=new THREE.Raycaster();let placed=[];
+function toast(t){const e=document.querySelector('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,1800)}
+function openProduct(p){selected=p;document.querySelector('#itemName').textContent=p.name;document.querySelector('#itemInfo').textContent=p.desc+' 仕入れ価格：¥'+p.price.toLocaleString();document.querySelector('#panel').style.display='block'}
+function interact(){camera.getWorldDirection(ray.ray.direction);ray.ray.origin.copy(camera.position);const hits=ray.intersectObjects(scene.children,true);let found=null;for(const h of hits){const p=products.find(q=>h.object.position.distanceTo(q.pos)<1.5||h.object.parent?.position?.distanceTo(q.pos)<1.5);if(p){found=p;break}}if(found)openProduct(found);else toast(buildMode?'床をタップして棚を設置':'近くの商品に向いて E を押してね')}
+document.querySelector('#buy').onclick=()=>{if(!selected)return;if(money<selected.price){toast('資金が足りません');return}money-=selected.price;update();toast(selected.name+'を仕入れました');document.querySelector('#panel').style.display='none'};
+document.querySelector('#close').onclick=()=>document.querySelector('#panel').style.display='none';
+function update(){document.querySelector('#money').textContent='¥'+money.toLocaleString();document.querySelector('#sales').textContent='¥'+sales.toLocaleString();document.querySelector('#visitors').textContent=visitors+'人'}
+document.querySelector('#build').onclick=()=>{buildMode=!buildMode;document.querySelector('#build').textContent=buildMode?'✓ 配置モード中':'＋ 店舗レイアウト';toast(buildMode?'床をタップして棚を追加':'配置モードを終了しました')};
+document.querySelector('#interact').onclick=interact;document.querySelector('#reset').onclick=()=>{camera.position.set(0,1.65,6);yaw=0;pitch=0;toast('入口に戻りました')};
+function moveLook(dx,dy){yaw-=dx*.0025;pitch-=dy*.0025;pitch=Math.max(-1.25,Math.min(1.25,pitch))}
+document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact()});document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+renderer.domElement.addEventListener('click',()=>{if(!('ontouchstart'in window)&&!buildMode&&!document.querySelector('#panel').matches(':hover'))renderer.domElement.requestPointerLock?.()});
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{if(locked)moveLook(e.movementX,e.movementY)});
+let touchLook=null;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length){touchLook={x:e.touches[0].clientX,y:e.touches[0].clientY}}},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{if(touchLook&&e.touches.length){const t=e.touches[0];moveLook(t.clientX-touchLook.x,t.clientY-touchLook.y);touchLook={x:t.clientX,y:t.clientY}}},{passive:true});
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true},{passive:false});['touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));b.addEventListener('mousedown',()=>keys[k]=true);b.addEventListener('mouseup',()=>keys[k]=false)});
+renderer.domElement.addEventListener('pointerdown',e=>{if(buildMode){const rect=renderer.domElement.getBoundingClientRect();const mouse=new THREE.Vector2((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mouse,camera);const hit=ray.intersectObject(scene.children.find(o=>o.geometry?.type==='BoxGeometry'&&o.position.y===-.14));if(hit.length&&money>=25000){const p=hit[0].point;const s=box(1.5,1.25,.55,mats.wood,Math.round(p.x),.65,Math.round(p.z));box(1.55,.06,.6,mats.gold,s.position.x,1.3,s.position.z);money-=25000;update();toast('陳列棚を設置しました（¥25,000）')}else toast('棚を置くには床の上を選んでね')}}});
+let last=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const v=new THREE.Vector3();if(keys.w||keys.arrowup)v.add(forward);if(keys.s||keys.arrowdown)v.sub(forward);if(keys.d||keys.arrowright)v.add(right);if(keys.a||keys.arrowleft)v.sub(right);if(v.lengthSq()){v.normalize().multiplyScalar(3.4*dt);camera.position.add(v)}camera.position.x=THREE.MathUtils.clamp(camera.position.x,-6.25,6.25);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-6.25,6.25);camera.position.y=1.65;renderer.render(scene,camera)}
+requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+setInterval(()=>{if(Math.random()<.4){visitors++;if(Math.random()<.35){const gain=1200+Math.floor(Math.random()*4800);sales+=gain;money+=gain;toast('お客さんが商品を購入！ +¥'+gain.toLocaleString())}update()}},12000);
+update();toast('BRASS & BEAT へようこそ！店内を歩いてみよう');
+</script></body></html>
